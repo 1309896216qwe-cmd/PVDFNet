@@ -1,0 +1,33 @@
+代码文件结构：
+--configs：配置文件目录
+	--VeRi：VeRi数据集的训练配置
+	--VehicleID：VehicleID数据集的训练配置
+	--VeRi-Wild：VeRi-Wild数据集的训练配置
+--datasets：数据集目录，存放模型训练的数据集以及数据集对应的掩码
+	--VeRi：
+	--VehicleID：
+	--VeRi-Wild：
+	--poly：VeRi、VehicleID、VeRi-Wild数据集图片中车辆关键区域位置信息
+	--mask：VeRi、VehicleID、VeRi-Wild数据集图片中车辆关键区域位置掩码信息
+	--polyToMask.py：将关键区域的位置转换成图片掩码
+--demo：可视化相关代码
+	--visualize_result.py：车辆重识别结果可视化
+	--visualize_distances.py：模型类别聚类效果可视化
+	--visualize_heatmap_cam.py：组件类激活映射可视化
+--docker：模型部署
+--docs：
+--fastreid：框架主体结构
+	--config：模型通用配置目录代码
+	--data：数据集加载目录代码
+	--engine：模型运行核心代码
+	--evaluation：模型评估核心代码
+	--layers：模型通用层代码
+	--modeling：模型结构代码
+		--meta_arch：模型核心组件代码
+	--solver：模型训练优化器配置
+	--utils：模型训练工具类
+--models：存放预训练权重
+--projects：通用重识别项目
+--tests：
+--tools：模型训练脚本
+	--train_net.py：模型训练和评估代码

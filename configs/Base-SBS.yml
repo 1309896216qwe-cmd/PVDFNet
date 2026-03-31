@@ -1,0 +1,83 @@
+_BASE_: Base-bagtricks.yml
+
+MODEL:
+  FREEZE_LAYERS: [ backbone ]
+
+  BACKBONE:
+    WITH_NL: True
+
+  # 新增
+  DEVICE: cuda
+
+  HEADS:
+    NECK_FEAT: after
+    POOL_LAYER: GeneralizedMeanPoolingP
+    CLS_LAYER: Linear
+    SCALE: 64
+    MARGIN: 0.35
+    # 新增
+    EMBEDDING_DIM: 0
+    # 新增
+    NUM_CLASSES: 0
+
+  LOSSES:
+    NAME: ("CrossEntropyLoss", "TripletLoss",)
+    CE:
+      # 新增
+      ALPHA: 0.2
+
+      EPSILON: 0.1
+      SCALE: 1.0
+    TRI:
+      MARGIN: 0.0
+      HARD_MINING: True
+      NORM_FEAT: False
+      SCALE: 1.0
+    # 新增
+    CIRCLE:
+      GAMMA: 128
+      MARGIN: 0.25
+      SCALE: 1.0
+    # 新增
+    COSFACE:
+      GAMMA: 128
+      MARGIN: 0.25
+      SCALE: 1.0
+    # 新增
+    FL:
+      ALPHA: 0.25
+      GAMMA: 2
+      SCALE: 1.0
+
+INPUT:
+  SIZE_TRAIN: [ 384, 128 ]
+  SIZE_TEST: [ 384, 128 ]
+
+DATALOADER:
+  NUM_INSTANCE: 4
+
+SOLVER:
+  AMP:
+    ENABLED: True
+  OPT: Adam
+  MAX_EPOCH: 60
+  BASE_LR: 0.00035
+  WEIGHT_DECAY: 0.0005
+  IMS_PER_BATCH: 64
+
+  SCHED: CosineAnnealingLR
+  DELAY_EPOCHS: 30
+  ETA_MIN_LR: 0.0000007
+
+  WARMUP_FACTOR: 0.1
+  # 修改2000->3000
+  WARMUP_ITERS: 3000
+  FREEZE_ITERS: 1000
+
+  CHECKPOINT_PERIOD: 20
+
+TEST:
+  EVAL_PERIOD: 10
+  IMS_PER_BATCH: 128
+
+CUDNN_BENCHMARK: True

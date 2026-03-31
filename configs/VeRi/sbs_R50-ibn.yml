@@ -1,0 +1,149 @@
+# train_net:--config-file=../configs/VeRi/sbs_R50-ibn.yml --num-gpus=1
+# test_net:--config-file=../configs/VeRi/sbs_R50-ibn.yml --num-gpus=1 --eval-only MODEL.WEIGHTS ./logs/veri/sbs_R50-ibn/model_best.pth
+_BASE_: ../Base-SBS.yml
+
+INPUT:
+  SIZE_TRAIN: [256, 256]
+  SIZE_TEST: [256, 256]
+  REA:
+    ENABLED: True
+    PROB: 0.5
+    # 新增
+    VALUE: [ 123.675, 116.28, 103.53 ]
+
+  FLIP:
+    ENABLED: True
+    PROB: 0.5
+
+  PADDING:
+    ENABLED: True
+    # 新增
+    MODE: constant
+    SIZE: 10
+# 新增
+KD:
+  EMA:
+    ENABLED: False
+    MOMENTUM: 0.999
+  MODEL_CONFIG: []
+  MODEL_WEIGHTS: []
+
+# 设定数据集
+DATASETS:
+  NAMES: ("VeRi",)
+  TESTS: ("VeRi",)
+
+DATALOADER:
+  SAMPLER_TRAIN: BalancedIdentitySampler
+  NUM_INSTANCE: 16
+  NUM_WORKERS: 8
+
+MODEL:
+  DEVICE: cuda
+  FREEZE_LAYERS: [ backbone ]
+  BACKBONE:
+    NAME: build_resnet_backbone
+    NORM: BN  # 归一化方法：BN, 多卡设置为syncBN
+    DEPTH: 50x
+    # IBN模块：Instance Normalization（IN）、Batch Normalization（BN）；IN在通道方向归一化，BN在Batch方向归一化
+    WITH_IBN: True
+    # Non_local_module：非局部模块，利用了图像中的全局信息，通过引入注意力机制来关注图像中的重要区域
+    WITH_NL: False
+    # 新增
+    WITH_SE: False
+    # 新增
+    DROP_PATH_RATIO: 0.1
+    DROP_RATIO: 0.0
+    SIE_COE: 3.0
+    STRIDE_SIZE: (16, 16)
+
+    LAST_STRIDE: 1
+    FEAT_DIM: 2048  # 输出特征维度
+    PRETRAIN: True   # 预训练
+  BASELINE:
+    USE_GLOBAL: False
+    USE_GLOBAL_TRANSFORMER: True
+    USE_SPAM: True
+    USE_SAFM: True
+    TRI_LOSS: False
+    RANK_LIST_LOSS: True
+    USE_CROSS_ENTROPY_LOSS: False
+    USE_FOCAL_LOSS: True
+    TASK_NUM: 3
+    ALPHA: 0.5
+    BETA: 1.0
+    GAMMA: 1.0
+    RHO: 1.0
+
+  HEADS:
+    NAME: EmbeddingHead
+    NORM: BN  # 模型NORM  如果是多卡需设置为syncBN 多卡同步BN**
+    WITH_BNNECK: True
+    SCALE: 64
+    MARGIN: 0.5
+    EMBEDDING_DIM: 2048
+    POOL_LAYER: GeneralizedMeanPoolingP
+    NECK_FEAT: after
+    CLS_LAYER: CircleSoftmax
+
+  LOSSES:
+    NAME: ("CrossEntropyLoss", "TripletLoss",)
+    CE:
+      # 新增
+      ALPHA: 0.2
+      EPSILON: 0.1
+      SCALE: 1.0
+    TRI:
+      MARGIN: 0.0
+      HARD_MINING: True
+      NORM_FEAT: False
+      SCALE: 1.0
+
+SOLVER:
+  AMP:
+    ENABLED: True
+  OPT: "SGD"
+#  OPT: "Adam"
+  BASE_LR: 0.0035
+  ETA_MIN_LR: 7.7e-5
+  BASE_LR_FACTOR: 0.9
+  BIAS_LR_FACTOR: 1.0
+  WARMUP_FACTOR: 0.01
+  WEIGHT_DECAY: 0.0005
+  WEIGHT_DECAY_BIAS: 0.0005
+  # CosineAnnealingLR 参数
+#  SCHED: "CosineAnnealingLR"
+
+  # MultiStepLR 参数
+  SCHED: MultiStepLR
+  STEPS: [ 40, 70 ]
+  GAMMA: 0.1
+  IMS_PER_BATCH: 128
+  MAX_EPOCH: 120
+  DELAY_EPOCHS: 30
+  WARMUP_EPOCHS: 10
+  FREEZE_EPOCHS: 10
+  CHECKPOINT_PERIOD: 5
+  # 新增
+  HEADS_LR_FACTOR: 1.0
+  # 新增
+  MOMENTUM: 0.9
+  # 新增
+  NESTEROV: False
+  # 新增
+  WARMUP_METHOD: linear
+  # 新增
+  CLIP_GRADIENTS:
+    CLIP_TYPE: norm
+    CLIP_VALUE: 5.0
+    ENABLED: False
+    NORM_TYPE: 2.0
+
+TEST:
+  EVAL_PERIOD: 5
+  IMS_PER_BATCH: 128
+  METRIC: euclidean
+
+# 日志输出目录:消融实验
+OUTPUT_DIR: logs/logs54/veri/sbs_R50-ibn
+# 增大学习率

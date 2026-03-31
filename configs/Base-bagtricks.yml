@@ -1,0 +1,112 @@
+MODEL:
+  META_ARCHITECTURE: Baseline
+
+  BACKBONE:
+    NAME: build_resnet_backbone
+    NORM: BN  # 归一化方法：BN, 多卡设置为syncBN
+    DEPTH: 50x
+    # 新增
+    DROP_PATH_RATIO: 0.1
+    DROP_RATIO: 0.0
+    SIE_COE: 3.0
+    STRIDE_SIZE: (16, 16)
+
+    LAST_STRIDE: 1
+    FEAT_DIM: 2048  # 输出特征维度
+    WITH_IBN: False  # 使用IBN模块
+    PRETRAIN: True   # 预训练
+
+  HEADS:
+    NAME: EmbeddingHead
+    NORM: BN  # 模型NORM  如果是多卡需设置为syncBN 多卡同步BN**
+    WITH_BNNECK: True
+    POOL_LAYER: GlobalAvgPool
+    NECK_FEAT: before
+    CLS_LAYER: Linear
+
+  LOSSES:
+    NAME: ("CrossEntropyLoss", "TripletLoss",)
+
+    CE:
+      EPSILON: 0.1
+      SCALE: 1.
+
+    TRI:
+      MARGIN: 0.3
+      HARD_MINING: True
+      NORM_FEAT: False
+      SCALE: 1.
+
+INPUT:
+  SIZE_TRAIN: [ 256, 128 ]
+  SIZE_TEST: [ 256, 128 ]
+  # 新增
+  AFFINE:
+    ENABLED: False
+  # 新增
+  AUGMIX:
+    ENABLED: False
+    PROB: 0.0
+  # 新增
+  CJ:
+    BRIGHTNESS: 0.15
+    CONTRAST: 0.15
+    ENABLED: False
+    HUE: 0.1
+    PROB: 0.5
+    SATURATION: 0.1
+  # 新增
+  CROP:
+    ENABLED: False
+    RATIO: [ 0.75, 1.3333333333333333 ]
+    SCALE: [ 0.16, 1 ]
+    SIZE: [ 224, 224 ]
+  # 新增
+  RPT:
+    ENABLED: False
+    PROB: 0.5
+
+  REA:
+    ENABLED: True
+    PROB: 0.5
+    # 新增
+    VALUE: [123.675, 116.28, 103.53]
+
+  FLIP:
+    ENABLED: True
+    PROB: 0.5
+
+  PADDING:
+    ENABLED: True
+    # 新增
+    MODE: constant
+    SIZE: 10
+DATALOADER:
+  SAMPLER_TRAIN: NaiveIdentitySampler
+  NUM_INSTANCE: 4
+  NUM_WORKERS: 8
+
+SOLVER:
+  AMP:
+    ENABLED: True
+  OPT: Adam
+  MAX_EPOCH: 120
+  BASE_LR: 0.00035
+  WEIGHT_DECAY: 0.0005
+  WEIGHT_DECAY_NORM: 0.0005
+  IMS_PER_BATCH: 64
+
+  SCHED: MultiStepLR
+  STEPS: [ 40, 70 ]
+  GAMMA: 0.1
+
+  WARMUP_FACTOR: 0.1
+  WARMUP_ITERS: 2000
+
+  CHECKPOINT_PERIOD: 30
+
+TEST:
+  EVAL_PERIOD: 30
+  IMS_PER_BATCH: 128
+
+CUDNN_BENCHMARK: True

@@ -1,0 +1,40 @@
+# train_net:--config-file=../configs/VehicleID/bagtricks_R50-ibn.yml --num-gpus=1
+# test_net:--config-file=../configs/VehicleID/bagtricks_R50-ibn.yml --num-gpus=1 --eval-only MODEL.WEIGHTS ./logs/vehicleid/bagtricks_R50-ibn_4gpu/model_best.pth
+# test_net: --config-file=./logs/vehicleid/bagtricks_R50-ibn_4gpu/config.yaml --num-gpus=1 --eval-only MODEL.WEIGHTS ./logs/vehicleid/bagtricks_R50-ibn_4gpu/model_best.pth
+# --config-file=./logs/vehicleid/bagtricks_R50-ibn_4gpu/config.yaml --num-gpus=1 --eval-only MODEL.WEIGHTS ./logs/veriwild/bagtricks_R50-ibn_4gpu/model_best.pth
+_BASE_: ../Base-bagtricks.yml
+
+INPUT:
+  SIZE_TRAIN: [256, 256]
+  SIZE_TEST: [256, 256]
+
+MODEL:
+  BACKBONE:
+    WITH_IBN: True
+  HEADS:
+    POOL_LAYER: GeneralizedMeanPooling
+
+  LOSSES:
+    TRI:
+      HARD_MINING: False
+      MARGIN: 0.0
+
+DATASETS:
+  NAMES: ("VehicleID",)
+  TESTS: ("SmallVehicleID", "MediumVehicleID", "LargeVehicleID",)
+
+SOLVER:
+  BIAS_LR_FACTOR: 1.
+  # 修改 512 -> 64
+  IMS_PER_BATCH: 64
+  MAX_EPOCH: 60
+  STEPS: [30, 50]
+  WARMUP_ITERS: 2000
+
+  CHECKPOINT_PERIOD: 20
+
+TEST:
+  EVAL_PERIOD: 10
+  IMS_PER_BATCH: 64
+
+OUTPUT_DIR: logs/vehicleid/bagtricks_R50-ibn_4gpu
